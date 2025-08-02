@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Invernadero IoT - Control Manual</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/8.8.1/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.8.1/firebase-database.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f5f5f5;
+      padding: 30px;
+      text-align: center;
+    }
+    .card {
+      background: white;
+      border-radius: 10px;
+      padding: 20px;
+      margin: 20px auto;
+      width: 300px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    }
+    .title { font-size: 20px; margin-bottom: 10px; }
+    .value { font-size: 26px; color: #333; }
+
+    button {
+      background: #432C81;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      margin-top: 15px;
+      font-size: 16px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    /* Modal */
+    .modal {
+      display: none;
+      position: fixed;
+      z-index: 99;
+      left: 0; top: 0;
+      width: 100%; height: 100%;
+      background-color: rgba(0,0,0,0.5);
+    }
+    .modal-content {
+      background-color: #fff;
+      margin: 10% auto;
+      padding: 20px;
+      border-radius: 10px;
+      width: 90%;
+      max-width: 400px;
+      text-align: left;
+    }
+    .modal h2 { margin-top: 0; }
+    .modal label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 10px 0;
+    }
+    .close {
+      float: right;
+      font-size: 24px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <h1>🌿 Panel del Invernadero</h1>
+
+  <div class="card">
+    <div class="title">Temperatura</div>
+    <div class="value" id="temp">-- °C</div>
+  </div>
+  <div class="card">
+    <div class="title">Humedad Ambiental</div>
+    <div class="value" id="hum">-- %</div>
+  </div>
+  <div class="card">
+    <div class="title">Humedad del Suelo</div>
+    <div class="value" id="soil">-- %</div>
+  </div>
+  <div class="card">
+    <div class="title">Distancia</div>
+    <div class="value" id="dist">-- cm</div>
+  </div>
+  <div class="card">
+    <div class="title">Luz</div>
+    <div class="value" id="luz">--</div>
+  </div>
+
+  <button onclick="abrirModal()">⚙️ Control Manual</button>
+
+  <!-- Modal -->
+  <div class="modal" id="modal">
+    <div class="modal-content">
+      <span class="close" onclick="cerrarModal()">&times;</span>
+      <h2>Control Manual</h2>
+
+      <label>
+        Modo Automático
+        <input type="radio" name="modo" value="automatico">
+      </label>
+      <label>
+        Modo Manual
+        <input type="radio" name="modo" value="manual">
+      </label>
+
+      <hr>
+
+      <label>
+        Luz
+        <input type="checkbox" id="relay_luz">
+      </label>
+      <label>
+        Ventilador
+        <input type="checkbox" id="relay_ventilador">
+      </label>
+
+      <button onclick="guardarControl()">Guardar</button>
+    </div>
+  </div>
+
+  <script>
+    // Configuración de Firebase
+    const firebaseConfig = {
+      apiKey: "AIzaSyAFtJSf9ZYhwbSAP8pEHLoAZ2IGNht7O-4",
+      authDomain: "tesis-invernadero-d87c7.firebaseapp.com",
+      databaseURL: "https://tesis-invernadero-d87c7-default-rtdb.firebaseio.com",
+      projectId: "tesis-invernadero-d87c7",
+      storageBucket: "tesis-invernadero-d87c7.appspot.com",
+      messagingSenderId: "48907099772",
+      appId: "1:48907099772:web:0edecde0cde60c9b8673f9"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    // Escuchar cambios en datos
+    db.ref("invernadero/datos").on("value", snapshot => {
+      const d = snapshot.val();
+      if (!d) return;
+      document.getElementById("temp").innerText = d.temperature + " °C";
+      document.getElementById("hum").innerText = d.humidity + " %";
+      document.getElementById("soil").innerText = d.soil_humidity + " %";
+      document.getElementById("dist").innerText = d.distance + " cm";
+      document.getElementById("luz").innerText = d.light === "day" ? "Día" : "Noche";
+    });
+
+    function abrirModal() {
+      document.getElementById("modal").style.display = "block";
+
+      db.ref("invernadero/controls").once("value").then(snap => {
+        const c = snap.val() || {};
+        document.querySelector(input[name='modo'][value='${c.modo || "automatico"}']).checked = true;
+        document.getElementById("relay_luz").checked = !!c.relay_luz;
+        document.getElementById("relay_ventilador").checked = !!c.relay_ventilador;
+      });
+    }
+
+    function cerrarModal() {
+      document.getElementById("modal").style.display = "none";
+    }
+
+    function guardarControl() {
+      const modo = document.querySelector("input[name='modo']:checked").value;
+      const luz = document.getElementById("relay_luz").checked;
+      const vent = document.getElementById("relay_ventilador").checked;
+
+      db.ref("invernadero/controls").update({
+        modo: modo,
+        relay_luz: luz,
+        relay_ventilador: vent
+      }).then(() => {
+        alert("✅ Configuración actualizada");
+        cerrarModal();
+      });
+    }
+  </script>
+</body>
+</html>
